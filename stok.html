@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SITTA - Stok Bahan Ajar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+
+
+</head>
+
+<body class="p-4 md:p-8">
+
+    <div id="stok-app" class="max-w-7xl mx-auto bg-white rounded-xl shadow-2xl p-6 md:p-10">
+        <header class="mb-8 border-b pb-4 flex justify-between items-center">
+            <h1 class="text-3xl font-bold text-gray-800"><i class="fa-solid fa-graduation-cap text-5xl"></i>
+                Manajemen Stok Bahan Ajar</h1>
+            <a href="index.html" class="text-indigo-600 hover:text-indigo-800 font-semibold"><i
+                    class="fas fa-home mr-1"></i> Kembali ke Menu</a>
+        </header>
+
+        <!-- Bagian Filter & Sort -->
+        <section class="mb-8 p-6 bg-gray-50 rounded-lg shadow-inner">
+            <h2 class="text-xl font-semibold mb-4 text-gray-700">Filter Data Stok</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+                <!-- Filter UT-Daerah -->
+                <div>
+                    <label for="filterUpbjj" class="block text-sm font-medium text-gray-700 mb-1">UT-Daerah</label>
+                    <select id="filterUpbjj" v-model="filterUpbjj"
+                        class="w-full p-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+                        <option value="">Semua UT-Daerah</option>
+                        <!-- List Rendering untuk UT-Daerah -->
+                        <option v-for="upbjj in upbjjList" :key="upbjj" :value="upbjj">{{ upbjj }}</option>
+                    </select>
+                </div>
+
+                <!-- Filter Kategori (Dependent Option - v-if) -->
+                <div v-if="showKategoriFilter">
+                    <label for="filterKategori" class="block text-sm font-medium text-gray-700 mb-1">Kategori Mata
+                        Kuliah</label>
+                    <select id="filterKategori" v-model="filterKategori"
+                        class="w-full p-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+                        <option value="">Semua Kategori</option>
+                        <!-- List Rendering untuk Kategori -->
+                        <option v-for="kategori in kategoriList" :key="kategori" :value="kategori">{{ kategori }}
+                        </option>
+                    </select>
+                </div>
+
+                <!-- Filter Re-order -->
+                <div :class="{'col-span-2': !showKategoriFilter}">
+                    <label class="inline-flex items-center">
+                        <input type="checkbox" v-model="filterReorder"
+                            class="form-checkbox h-5 w-5 text-red-600 rounded">
+                        <span class="ml-2 text-sm font-medium text-gray-800">Tampilkan hanya Stok Rendah/Kosong
+                            (Re-order List)</span>
+                    </label>
+                </div>
+
+                <!-- Reset Filter -->
+                <div>
+                    <button @click="resetFilters"
+                        class="w-full py-2 px-4 bg-red-400 hover:bg-red-500 text-white font-semibold rounded-lg shadow-md transition duration-150">
+                        Reset Filter
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bagian Tambah Data -->
+        <button @click="showAddForm = !showAddForm; isEditing = false; cancelEdit()"
+            class="mb-6 py-2 px-6 bg-green-600 hover:bg-green-700 text-white font-bold rounded-lg shadow-lg transition duration-150">
+            {{ showAddForm ? 'Sembunyikan Formulir' : 'Tambahkan Bahan Ajar Baru' }}
+        </button>
+
+        <section v-show="showAddForm"
+            class="mb-10 p-6 border-2 border-dashed border-green-300 rounded-xl bg-green-50 shadow-md">
+            <h2 class="text-2xl font-bold text-green-700 mb-4">Formulir Tambah Bahan Ajar</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Input formulir data menggunakan (v-model) -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Kode MK <span
+                            class="text-red-500">*</span></label>
+                    <input type="text" v-model.trim="newItem.kode" class="w-full mt-1 p-2 border rounded-lg" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Nama MK <span
+                            class="text-red-500">*</span></label>
+                    <input type="text" v-model.trim="newItem.judul" class="w-full mt-1 p-2 border rounded-lg" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Kategori MK <span
+                            class="text-red-500">*</span></label>
+                    <select v-model="newItem.kategori" class="w-full mt-1 p-2 border rounded-lg" required>
+                        <option disabled value="">Pilih Kategori</option>
+                        <option v-for="kategori in kategoriList" :key="kategori" :value="kategori">{{ kategori }}
+                        </option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">UT-Daerah <span
+                            class="text-red-500">*</span></label>
+                    <select v-model="newItem.upbjj" class="w-full mt-1 p-2 border rounded-lg" required>
+                        <option disabled value="">Pilih UT-Daerah</option>
+                        <option v-for="upbjj in upbjjList" :key="upbjj" :value="upbjj">{{ upbjj }}</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Lokasi Rak</label>
+                    <input type="text" v-model.trim="newItem.lokasiRak" class="w-full mt-1 p-2 border rounded-lg">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Harga (Rp)</label>
+                    <input type="number" v-model.number="newItem.harga" min="0"
+                        class="w-full mt-1 p-2 border rounded-lg">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Jumlah Stok (QTY)</label>
+                    <input type="number" v-model.number="newItem.qty" min="0" class="w-full mt-1 p-2 border rounded-lg">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Safety Stock</label>
+                    <input type="number" v-model.number="newItem.safety" min="0"
+                        class="w-full mt-1 p-2 border rounded-lg">
+                </div>
+                <div class="md:col-span-3">
+                    <label class="block text-sm font-medium text-gray-700">Catatan</label>
+                    <textarea v-model="newItem.catatanHTML" rows="2"
+                        class="w-full mt-1 p-2 border rounded-lg"></textarea>
+                    <p class="text-xs text-gray-500 mt-1">Gunakan tag HTML seperti &lt;em&gt;, &lt;strong&gt;, &lt;u&gt;
+                        (akan dirender dengan v-html).</p>
+                </div>
+            </div>
+
+            <button @click="addNewItem"
+                class="mt-6 py-2 px-6 bg-green-600 hover:bg-green-700 text-white font-bold rounded-lg shadow-md transition duration-150">
+                Simpan Bahan Ajar
+            </button>
+        </section>
+
+        <!-- Bagian Tabel Stok -->
+        <h2 class="text-2xl font-bold text-gray-800 mb-4">Daftar Stok Bahan Ajar (Total: {{ filteredAndSortedStok.length
+            }})</h2>
+
+        <div class="table-container bg-white rounded-lg shadow-lg">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-100">
+                    <tr>
+                        <!-- Header Kode/Judul -->
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer"
+                            @click="changeSort('judul')">
+                            Kode / Nama Mata Kuliah
+                            <span class="sort-icon"
+                                :class="{ 'asc': sortBy === 'judul' && sortDirection === 1, 'desc': sortBy === 'judul' && sortDirection === -1 }"></span>
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Kategori </th>
+
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"> UT-Daerah </th>
+
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Lokasi Rak</th>
+                        <!-- Header Stock  -->
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer"
+                            @click="changeSort('qty')">
+                            Stok / Safety
+                            <span class="sort-icon"
+                                :class="{ 'asc': sortBy === 'qty' && sortDirection === 1, 'desc': sortBy === 'qty' && sortDirection === -1 }"></span>
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Catatan</th>
+                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Status</th>
+                        <!-- Header Harga  -->
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer"
+                            @click="changeSort('harga')">
+                            Harga
+                            <span class="sort-icon"
+                                :class="{ 'asc': sortBy === 'harga' && sortDirection === 1, 'desc': sortBy === 'harga' && sortDirection === -1 }"></span>
+                        </th>
+                        <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    <!-- List Rendering Data Stok (menggunakan computed property) -->
+                    <tr v-for="item in filteredAndSortedStok" :key="item.id">
+
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            <span class="font-bold text-indigo-600" v-text="item.kode"></span>
+                            <br>
+                            <span class="text-xs text-gray-600" v-text="item.judul"></span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                            {{ item.kategori }} <br>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                            <span class="font-medium text-gray-800" v-text="item.upbjj"></span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600" v-text="item.lokasiRak"></td>
+
+                        <td class="px-6 py-4 whitespace-nowrap text-sm">
+                            <span class="font-bold text-lg" v-text="item.qty"></span>
+                            <span class="text-xs text-gray-500"> / {{ item.safety }}</span>
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-600 max-w-xs overflow-hidden">
+                            <div class="text-xs" v-html="item.catatanHTML"></div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-center">
+                            <span class="status-badge" :class="getStokStatus(item.qty, item.safety).class">
+                                <span v-text="getStokStatus(item.qty, item.safety).symbol"></span>
+                                <span v-text="getStokStatus(item.qty, item.safety).text"></span>
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                            {{ item.harga.toLocaleString('id-ID', { style: 'currency', currency: 'IDR' }) }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                            <button @click="startEdit(item)"
+                                class="text-indigo-600 hover:text-indigo-900 font-semibold disabled:opacity-50"
+                                :disabled="isEditing">Edit</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <!-- Conditional Rendering: Data Kosong (v-if) -->
+            <div v-if="filteredAndSortedStok.length === 0" class="p-4 text-center text-gray-500">
+                Tidak ada data stok yang sesuai dengan filter yang dipilih.
+            </div>
+        </div>
+
+        <!-- Modal Edit Sederhana (Conditional: v-if) -->
+        <div v-if="isEditing && editingItem"
+            class="fixed inset-0 bg-gray-600 bg-opacity-75 overflow-y-auto h-full w-full z-50 flex justify-center items-center">
+            <div class="bg-white p-8 rounded-lg shadow-2xl max-w-lg w-full">
+                <h3 class="text-2xl font-bold mb-4 text-gray-800">Edit Stok: {{ editingItem.kode }}</h3>
+                <div class="space-y-4">
+                    <!-- Input Qty (v-model) -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Jumlah Stok (QTY)</label>
+                        <input type="number" v-model.number="editingItem.qty" min="0"
+                            class="w-full mt-1 p-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <!-- Input Safety (v-model) -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Safety Stock</label>
+                        <input type="number" v-model.number="editingItem.safety" min="0"
+                            class="w-full mt-1 p-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <!-- Input Catatan HTML (v-model) -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Catatan HTML</label>
+                        <textarea v-model="editingItem.catatanHTML" rows="2"
+                            class="w-full mt-1 p-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500"></textarea>
+                    </div>
+                </div>
+
+                <div class="mt-6 flex justify-end space-x-4">
+                    <button @click="cancelEdit"
+                        class="py-2 px-4 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-100 font-semibold transition duration-150">Batal</button>
+                    <button @click="saveEdit"
+                        class="py-2 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold transition duration-150">Simpan
+                        Perubahan</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="js/stok-app.js"></script>
+</body>
+
+</html>

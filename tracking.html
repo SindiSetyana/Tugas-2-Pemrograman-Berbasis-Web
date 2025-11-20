@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SITTA - Tracking Delivery Order</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+
+</head>
+
+<body class="p-4 md:p-8">
+
+    <div id="tracking-app" class="max-w-4xl mx-auto bg-white rounded-xl shadow-2xl p-6 md:p-10">
+        <header class="mb-8 border-b pb-4 flex justify-between items-center">
+            <h1 class="text-3xl font-bold text-gray-800">
+                <i class="fa-solid fa-truck-fast text-5xl"></i>Tracking & Input Delivery Order (DO)
+            </h1>
+            <a href="index.html" class="text-indigo-600 hover:text-indigo-800 font-semibold">
+                <i class="fas fa-home mr-1"></i></a>
+        </header>
+
+        <!-- Bagian Input DO Baru -->
+        <section class="mb-10 p-6 border-2 border-dashed border-indigo-300 rounded-xl bg-indigo-50 shadow-md">
+            <h2 class="text-2xl font-bold text-indigo-700 mb-4">Input Delivery Order Baru</h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Nomor DO (Otomatis)</label>
+                        <p class="text-xl font-mono font-bold text-red-600 mt-1" v-text="nextDONumber"></p>
+                    </div>
+
+                    <!-- Input dengan (v-model) -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">NIM Penerima</label>
+                        <input type="text" v-model.trim="newDO.nim" class="w-full mt-1 p-2 border rounded-lg"
+                            placeholder="Contoh: 123456789" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Nama Penerima</label>
+                        <input type="text" v-model.trim="newDO.nama" class="w-full mt-1 p-2 border rounded-lg" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Tanggal Kirim</label>
+                        <input type="date" v-model="newDO.tanggalKirim" class="w-full mt-1 p-2 border rounded-lg"
+                            required>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Ekspedisi</label>
+                        <select v-model="newDO.ekspedisiKode" class="w-full mt-1 p-2 border rounded-lg" required>
+                            <option disabled value="">Pilih Jenis Ekspedisi</option>
+
+                            <option v-for="ekspedisi in ekspedisiList" :key="ekspedisi.kode" :value="ekspedisi.kode">{{
+                                ekspedisi.nama }}</option>
+                        </select>
+                    </div>
+
+                    <!-- Input Paket Bahan Ajar (v-model) -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Paket Bahan Ajar</label>
+                        <select v-model="newDO.paketKode" class="w-full mt-1 p-2 border rounded-lg" required>
+                            <option disabled value="">Pilih Paket</option>
+                            <option v-for="paket in paketList" :key="paket.kode" :value="paket.kode">
+                                {{ paket.kode }} - {{ paket.nama }}
+                            </option>
+                        </select>
+                    </div>
+
+                    <!-- Detail Isi Paket (Conditional: v-if & List Rendering) -->
+                    <div v-if="selectedPaketDetail" class="p-3 bg-white border border-gray-200 rounded-lg shadow-inner">
+                        <p class="font-semibold text-gray-700 mb-2">Isi Paket ({{ selectedPaketDetail.kode }}):</p>
+                        <ul class="list-disc list-inside text-sm text-gray-600">
+
+                            <li v-for="isi in selectedPaketDetail.isi" :key="isi">{{ isi }}</li>
+                        </ul>
+                    </div>
+
+                    <!-- Total Harga (Computed Property) -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Total Harga Paket</label>
+                        <p class="text-2xl font-bold text-green-600 mt-1">
+
+                            {{ totalHarga.toLocaleString('id-ID', { style: 'currency', currency: 'IDR' }) }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <button @click="addDeliveryOrder"
+                class="w-full mt-8 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg shadow-lg transition duration-150">
+                Buat Delivery Order
+            </button>
+        </section>
+
+        <section class="mt-10 p-6 bg-white rounded-lg shadow-lg border">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">Lacak Delivery Order</h2>
+
+            <div class="flex space-x-2 mb-6">
+                <input type="text" v-model.trim="searchDONumber" @keyup.enter="searchDO"
+                    class="flex-grow p-2 border border-gray-300 rounded-lg"
+                    placeholder="Masukkan Nomor DO (Contoh: DO2025-0001)">
+                <button @click="searchDO"
+                    class="py-2 px-4 bg-gray-600 hover:bg-gray-700 text-white font-semibold rounded-lg transition duration-150">Cari</button>
+            </div>
+
+            <div v-if="searchResult && !searchResult.error" class="border p-4 rounded-lg bg-gray-50">
+                <h3 class="text-xl font-bold text-indigo-700 mb-3" v-text="searchDONumber"></h3>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-y-2 mb-4 text-sm">
+                    <div>
+                        <p class="font-medium text-gray-600">Penerima:</p>
+                        <p class="font-semibold text-gray-800" v-text="searchResult.nama"></p>
+                    </div>
+                    <div>
+                        <p class="font-medium text-gray-600">NIM:</p>
+                        <p class="font-semibold text-gray-800" v-text="searchResult.nim"></p>
+                    </div>
+                    <div>
+                        <p class="font-medium text-gray-600">Ekspedisi:</p>
+                        <p class="font-semibold text-gray-800" v-text="searchResult.ekspedisi"></p>
+                    </div>
+                    <div>
+                        <p class="font-medium text-gray-600">Tanggal Kirim:</p>
+                        <p class="font-semibold text-gray-800" v-text="searchResult.tanggalKirim"></p>
+                    </div>
+                    <div>
+                        <p class="font-medium text-gray-600">Paket:</p>
+                        <p class="font-semibold text-gray-800" v-text="searchResult.paketKode"></p>
+                    </div>
+                    <div>
+                        <p class="font-medium text-gray-600">Status DO:</p>
+                        <span class="px-3 py-1 rounded-full text-xs font-semibold"
+                            :class="getStatusClass(searchResult.status)" v-text="searchResult.status"></span>
+                    </div>
+                </div>
+
+                <h4 class="font-bold text-gray-700 mt-4 mb-2">Riwayat Perjalanan:</h4>
+                <div class="timeline-item space-y-4">
+
+                    <div v-for="log in searchResult.perjalanan.slice().reverse()" :key="log.waktu" class="relative">
+                        <div class="timeline-item-dot"
+                            :class="{'bg-indigo-500': log.keterangan.includes('DO Dibuat'), 'bg-green-500': log.keterangan.includes('Diteruskan')}">
+                        </div>
+                        <p class="text-xs text-gray-500 font-mono" v-text="log.waktu"></p>
+                        <p class="text-sm font-medium text-gray-800" v-text="log.keterangan"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pesan Error -->
+            <div v-else-if="searchResult && searchResult.error"
+                class="p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg">
+                <p class="font-semibold">Pencarian Gagal:</p>
+                <p v-text="searchResult.error"></p>
+            </div>
+
+            <!-- Pesan Awal -->
+            <div v-else class="p-4 text-center text-gray-500">
+                Silakan masukkan Nomor DO untuk melacak status pengiriman.
+            </div>
+        </section>
+
+    </div>
+
+    <script src="js/tracking-app.js"></script>
+</body>
+
+</html>

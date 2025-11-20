@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Form Login</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/data.js"></script>
+</head>
+
+<body>
+    <div class="container">
+        <input type="checkbox" id="check">
+        <div class="login form">
+            <header>Form Login</header>
+            <form id="loginForm">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" required placeholder="Masukkan Email">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" required placeholder="Masukkan Password">
+                <a href="#" class="forgot-pass-link">Lupa Password ?</a>
+                <input type="submit" value="Login" class="button">
+            </form>
+
+            <div class="signup">
+                <span class="signup">Belum Punya Akun?
+                    <label for="check">Daftar</label>
+
+
+            </div>
+            <div class="registration form">
+                <header>Pendaftaran</header>
+                <form action="#">
+                    <p style="text-align: center;">Hubungi Administrator UT-Daerah untuk pendaftaran akun baru.</p>
+                </form>
+                <div class="signup">
+                    <span class="signup">Sudah Punya Akun?
+                        <label for="check">Login</label>
+                    </span>
+                </div>
+            </div>
+
+            </span>
+        </div>
+    </div>
+
+    </div>
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', function (event) {
+            event.preventDefault();
+
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value.trim();
+
+            const user = dataPengguna.find(
+                u => u.email === email && u.password === password
+            );
+
+            if (user) {
+                
+                window.location.href = "index.html";
+            } else {
+                alert("Email/Password yang anda masukkan salah");
+            }
+        });
+
+        document.querySelector('.forgot-pass-link').addEventListener('click', function (event) {
+            event.preventDefault();
+            alert("Lupa Password: Silakan hubungi admin UT-Daerah untuk prosedur reset.");
+        });
+    </script>
+</body>
+
+</html>
